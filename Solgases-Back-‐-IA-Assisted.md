@@ -42,6 +42,26 @@ Otras decisiones registradas como ADR:
 
 El detalle está en [`architecture.md`](https://github.com/JairoCastanedaP/solgases/blob/develop/docs/architecture.md), con diagramas de contexto y de secuencia en Mermaid, y en [`data-model.md`](https://github.com/JairoCastanedaP/solgases/blob/develop/docs/data-model.md).
 
+### Contexto e infraestructura
+
+Diagrama tomado de [`architecture.md`](https://github.com/JairoCastanedaP/solgases/blob/develop/docs/architecture.md), sección “Contexto”:
+
+```mermaid
+flowchart LR
+    Client[Cliente REST / Swagger] -->|HTTP| WL[WebLogic 15.1.1\nContexto /infrastructure]
+    WL --> App[Aplicación SOLGASES\nWAR / Spring Boot]
+    App --> DB[(MySQL 8.4\nDataSource JNDI jdbc/solgases)]
+    Jenkins[Jenkins] -->|Checkout Git| Repo[GitHub: solgases]
+    Jenkins -->|Maven: compile, tests, package| Repo
+    Jenkins -->|Análisis| Sonar[SonarQube Community]
+    Jenkins -->|SSH + WLST: despliegue WAR| WL
+```
+
+El diagrama tiene dos recorridos:
+
+- **Ejecución.** Un cliente REST o Swagger UI llama por HTTP a WebLogic 15.1.1, que publica la aplicación bajo el contexto `/infrastructure`. La aplicación SOLGASES (un WAR de Spring Boot) atiende la petición y lee o escribe en MySQL 8.4 a través del DataSource JNDI `jdbc/solgases`, configurado en el servidor. Así, las credenciales de la base de datos no viajan dentro del WAR.
+- **Entrega.** Jenkins obtiene el código del repositorio `solgases` en GitHub y lo compila, prueba y empaqueta con Maven. Después envía el análisis a SonarQube Community y despliega el WAR en WebLogic por SSH y WLST.
+
 ---
 
 ## 2. Cuatro decisiones con historia
